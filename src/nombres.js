@@ -1,11 +1,19 @@
 const express = require('express');
 
-function validarNombre(req, res, next) {
-  const nombre = req.body?.nombre;
+const FORMATO_CORREO = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+
+function validarDatos(req, res, next) {
+  const { nombre, correo } = req.body ?? {};
   if (typeof nombre !== 'string' || nombre.trim() === '') {
     return res.status(400).json({ error: 'El campo "nombre" es obligatorio' });
   }
-  req.nombre = nombre.trim();
+  if (typeof correo !== 'string' || correo.trim() === '') {
+    return res.status(400).json({ error: 'El campo "correo" es obligatorio' });
+  }
+  if (!FORMATO_CORREO.test(correo.trim())) {
+    return res.status(400).json({ error: 'El campo "correo" no tiene un formato válido' });
+  }
+  req.datos = { nombre: nombre.trim(), correo: correo.trim() };
   next();
 }
 
@@ -31,14 +39,14 @@ function createNombresRouter() {
     res.json(req.registro);
   });
 
-  router.post('/', validarNombre, (req, res) => {
-    const registro = { id: proximoId++, nombre: req.nombre };
+  router.post('/', validarDatos, (req, res) => {
+    const registro = { id: proximoId++, ...req.datos };
     nombres.set(registro.id, registro);
     res.status(201).json(registro);
   });
 
-  router.put('/:id', validarNombre, (req, res) => {
-    req.registro.nombre = req.nombre;
+  router.put('/:id', validarDatos, (req, res) => {
+    Object.assign(req.registro, req.datos);
     res.json(req.registro);
   });
 
